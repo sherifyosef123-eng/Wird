@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="وردي">
+<title>وردي اليومي</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Amiri+Quran&display=swap">
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#17302a;--soft:#5b716a;--line:#d5e0db;--main:#0f6b57;--on:#fff;--done:#e2f2ea;--mark:#fbe9b7;--fs:23px}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1816;--card:#152522;--ink:#e6f0ec;--soft:#9db3ab;--line:#29403a;--main:#5cc7a8;--on:#08231c;--done:#17352c;--mark:#5a4a17}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;padding-bottom:50px}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(12px + env(safe-area-inset-top)) 16px 12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font:700 25px Amiri,serif;margin:0}
+.tools{display:flex;gap:6px}
+.tools button{min-width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.info{font-size:14px;color:var(--soft);margin:6px 0}
+.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--main);transition:width .3s}
+main{max-width:680px;margin:auto;padding:14px}
+h2{font:700 22px Amiri,serif;margin:22px 4px 10px}
+.opt{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:var(--soft);margin:0 4px 12px}
+.opt button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;margin-bottom:14px;padding:6px 16px 14px;scroll-margin-top:150px}
+.card.done{background:var(--done)}
+.head{width:100%;min-height:48px;background:none;border:0;padding:0;display:flex;justify-content:space-between;align-items:center;font-weight:700;text-align:right}
+.head span:last-child{color:var(--main)}
+.txt{display:none;font:400 var(--fs)/2 Amiri,serif;margin:4px 0 14px;overflow-wrap:anywhere}
+.open .txt{display:block}
+.quran{font-family:"Amiri Quran",Amiri,serif;line-height:2.4}
+.bis{text-align:center}
+.ay{cursor:pointer;border-radius:6px}
+.ay.mark{background:var(--mark)}
+.num{color:var(--main);font-family:Amiri,serif;white-space:nowrap}
+.act{display:flex;gap:8px}
+.count{flex:1;min-height:54px;border:0;border-radius:14px;background:var(--main);color:var(--on);font-weight:700;font-size:18px}
+.done .count{background:none;border:2px solid var(--main);color:var(--main)}
+.undo{width:76px;border:1px solid var(--line);border-radius:14px;background:none;font-size:14px}
+.undo:disabled{opacity:.35}
+#fin{display:none;text-align:center;font:700 23px/1.8 Amiri,serif;padding:20px;border-radius:18px;background:var(--done)}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>وردي اليومي</h1>
+    <div class="tools">
+      <button id="minus" aria-label="تصغير الخط">أ−</button>
+      <button id="plus" aria-label="تكبير الخط">أ+</button>
+      <button id="next">التالي</button>
+    </div>
+  </div>
+  <div class="info" id="info"></div>
+  <div class="bar"><i id="bar"></i></div>
+</header>
+<main>
+  <h2>الأدعية والأذكار</h2>
+  <div id="duas"></div>
+  <h2>السور</h2>
+  <div class="opt"><span>دوس على أي آية تعلّم مكان وقوفك</span><button id="reps"></button></div>
+  <div id="surahs"></div>
+  <div id="fin">تم وردك النهارده<br>تقبّل الله منك</div>
+</main>
+<script>
+var DUAS=[
+['d1','دعاء الاستعاذة من الضلال','اللَّهُمَّ إِنِّي أَعُوذُ بِكَ أَنْ أَضِلَّ أَوْ أُضَلَّ، أَوْ أَزِلَّ أَوْ أُزَلَّ، أَوْ أَظْلِمَ أَوْ أُظْلَمَ، أَوْ أَجْهَلَ أَوْ يُجْهَلَ عَلَيَّ'],
+['d2','دعاء التوكل','بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ'],
+['d3','اللهم بشرني بما يسرني','اللهم بشرني بما يسرني، وكف عني ما يضرني، وثبت يقيني، وارزقني حلالًا يكفيني، وأبعد عني كل شيء يؤذيني. اللهم أعطنا من خير ما تعطي السائلين، واحفظ لنا أحبابنا يا خير الحافظين. لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير'],
+['d4','الاستعاذة من سبعين أمرًا','اللهم إني أعوذ بك من العجز، والكسل، والجبن، والبخل، والهرم، والقسوة، والغفلة، والعيلة، والذلة، والمسكنة، والفقر، والكفر، والشرك، والفسوق، والشقاق، والنفاق، والسمعة، والرياء، والصمم، والبكم، والجنون، والجذام، والبرص، وسيئ الأسقام، وغلبة الدين، وقهر الرجال، وزوال نعمتك، وتحول عافيتك، وفجاءة نقمتك، وجميع سخطك، وجهد البلاء، ودرك الشقاء، وسوء القضاء، وشماتة الأعداء، والهم، والحزن، وأرذل العمر، وعذاب القبر، والنار، والشيطان، وفتنة الدنيا، وفتنة الدجال، وفتنة المحيا والممات، والمأثم والمغرم، وفتنة الغنى، والفتن، وجار السوء، والخيانة، والجوع، وشر النفس، والهدم، والغرق، والحرق، والموت لديغًا، وشر الريح، والضلال، والجهل، والظلم، والزلل، وعلم لا ينفع، وقلب لا يخشع، ونفس لا تشبع، ودعوة لا يستجاب لها، وعين لامّة، والهامّة، ومنكرات الأخلاق، ومن شر ما خلق، ومن شر الحاسد إذا حسد، والنفاثات في العقد، وأن أموت في سبيلك مدبرًا'],
+['d5','دعاء دوام النعمة','اللهم إني أعوذ بك من زوال نعمك، وتحول عافيتك، وفجاءة نقمك، وجميع سخطك. اللهم إني أسألك النعيم المقيم الذي لا يحول ولا يزول. اللهم إني أسألك عيشًا قارًّا، ورزقًا دارًّا، وابنًا بارًّا، وعملًا صالحًا متقبلًا. اللهم إني أسألك تمام النعمة وكمال الفضل والمنة'],
+['d6','دعاء التسخير','ربي سخر لي الأرض ومن عليها، والسماء ومن فيها، وسخر لي عبادك الصالحين من حولي، وكل من وليته أمري، وارزقني من حظوظ الدنيا أجملها'],
+['d7','دعاء الشكر لله','اللهم لك الحمد والشكر كما ينبغي لجلال وجهك وعظيم سلطانك وعلو مكانك. سبحانك اللهم وبحمدك، سبحانك رب العرش العظيم، والحمد لله رب العالمين. اللهم لك الحمد والشكر ملء السموات والأرض وما بينهما وملء ما شئت من بعد. اللهم لك الحمد في اليسر والعسر، اللهم لك الحمد على نعمك التي لا يحصيها غيرك. اللهم لك الحمد كما أنت أهله ووليه، وكما ينبغي لجلال وجهك وعظيم سلطانك. الحمد لله رب العالمين الذي علا فقهر، وملك فقدر، وعفا فغفر، وعلم وستر، وهزم ونصر، وخلق ونشر. الحمد لله رب العالمين الذي جعل لكل شيء قدرًا، وجعل لكل قدر أجلًا، وجعل لكل أجل كتابًا. اللهم لك الحمد والشكر عدد ذرات الكون في السموات والأرض وما بينهما وما وراء ذلك'],
+['d8','دعاء تحصين النفس','بسم الله على نفسي وأهلي وذريتي ومالي، بسم الله خير الأسماء، بسم الله الذي لا يضر مع اسمه أذى، بسم الله الكافي، بسم الله الشافي، بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم. حصنت نفسي وأهلي وذريتي ومالي بالله الحي القيوم الذي لا يموت، والإنس والجن يموتون، ورفع الله عنا السوء والأذى، ولا حول ولا قوة إلا بالله العلي العظيم. اللهم صل وسلم على محمد وعلى آله الطيبين الطاهرين'],
+['d9','اللهم اجعلني عالي الشأن','اللهم اجعلني عالي الشأن، رفيع المقام، عزيز النفس، شامخًا لا يُكسر، مهابًا لا يُهان، ثابتًا لا يتزعزع، واثقًا بك متوكلًا عليك.<br>اللهم اجعل لي بين خلقك هيبةً بلا تكبّر، ومكانةً بلا تملّق، ومحبةً بلا مصالح، وسيادةً من عندك يا ذا الجلال والإكرام.<br>اللهم ارفع قدري، وسخّر لي من عبادك من يحملون لي التقدير والتبجيل، واصرف عني أهل الحسد والخبث والظنون. اللهم اجعل من يحاول إذلالي ذليلًا، ومن أراد كسري مكسورًا، ومن ظلمني مهزومًا، واجعل كيدي في نحور من أراد لي السوء، يا قوي يا جبار.<br>اللهم افتح لي أبواب رزقك، وألبسني تاج القبول، واغمرني بعزٍّ لا يزول، ونورٍ لا يخبو، ونصرٍ لا يُقهر، وتوفيقٍ لا يُسبق. واجعل لي في كل خطوة حظًّا، وفي كل طريق بركة، وفي كل أمرٍ خيرًا، وحقق لي ما أتمنى وزدني من فضلك يا أكرم الأكرمين'],
+['d10','يا جبار','يا جبار، اجبر خاطري جبرًا أنت وليّه، فإنه لا يعجزك شيء في الأرض ولا في السماء. ربي اشرح صدري وأرح قلبي، وأزح من قلبي كل خوف يسكنني، وكل ضعف يكسرني، وكل أمر يبكيني، ولا تفجعني في مستقبلي ولا في نفسي ولا في باقي أهلي، ولا تعسر أمري، وافتح لي أبوابي المغلقة بالخير'],
+['d11','تاج الذكر','لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ'],
+['d12','تاج التسبيح','سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ'],
+['d13','تاج الدعاء','رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ'],
+['d14','تاج الاستغفار','اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي، فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ'],
+['d15','تاج التحصين','بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ'],
+['d16','تاج تفريج الكرب','لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ'],
+['d17','تاج راحة البال','لَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ الْعَلِيِّ الْعَظِيمِ']
+];
+var SURAHS=[['s56','سورة الواقعة',56,96],['s55','سورة الرحمن',55,78],['s36','سورة يس',36,83]];
+var ALL=DUAS.concat(SURAHS), KEY='wird-v1';
+function $(id){return document.getElementById(id)}
+function ar(n){return String(n).replace(/\d/g,function(d){return '٠١٢٣٤٥٦٧٨٩'[d]})}
+function get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function put(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function day(back){var d=new Date();d.setDate(d.getDate()-(back||0));return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+
+var S=Object.assign({date:day(),counts:{},marks:{},streak:0,last:'',reps:3,fs:23},get(KEY)||{});
+function save(){put(KEY,S)}
+function target(id){return id[0]==='s'?S.reps:3}
+function cnt(id){return Math.min(S.counts[id]||0,target(id))}
+function isDone(id){return cnt(id)>=target(id)}
+
+function build(it){
+  var id=it[0], c=document.createElement('section');
+  c.className='card'; c.id=id;
+  c.innerHTML='<button class="head"><span>'+it[1]+'</span><span class="st"></span></button>'+
+    '<div class="txt'+(id[0]==='s'?' quran':'')+'">'+(id[0]==='s'?'جاري تحميل السورة…':it[2])+'</div>'+
+    '<div class="act"><button class="count"></button><button class="undo">تراجع</button></div>';
+  c.querySelector('.head').onclick=function(){c.classList.toggle('open')};
+  c.querySelector('.count').onclick=function(){add(id)};
+  c.querySelector('.undo').onclick=function(){
+    if(newDay())return;
+    S.counts[id]=Math.max(0,cnt(id)-1); c.classList.add('open'); save(); paint();
+  };
+  $(id[0]==='s'?'surahs':'duas').appendChild(c);
+}
+function add(id){
+  newDay();
+  if(isDone(id))return;
+  S.counts[id]=cnt(id)+1;
+  if(navigator.vibrate)navigator.vibrate(isDone(id)?[40,60,40]:25);
+  if(id[0]==='s'){delete S.marks[id];showMark(id)}
+  finish(); save(); paint();
+  if(isDone(id)){$(id).classList.remove('open');setTimeout(goNext,350)}
+  else $(id).scrollIntoView({behavior:'smooth',block:'start'});
+}
+function finish(){
+  if(ALL.every(function(i){return isDone(i[0])})&&S.last!==day()){
+    S.streak=S.last===day(1)?S.streak+1:1; S.last=day();
+  }
+}
+function goNext(){
+  var n=ALL.find(function(i){return !isDone(i[0])});
+  if(!n){$('fin').scrollIntoView({behavior:'smooth',block:'center'});return}
+  $(n[0]).classList.add('open');
+  $(n[0]).scrollIntoView({behavior:'smooth',block:'start'});
+}
+function paint(){
+  var total=0,sum=0,done=0;
+  ALL.forEach(function(i){
+    var id=i[0],c=$(id),n=cnt(id),t=target(id),d=n>=t;
+    total+=t; sum+=n; if(d)done++;
+    c.classList.toggle('done',d);
+    c.querySelector('.st').textContent=d?'✓':ar(n)+' / '+ar(t);
+    c.querySelector('.count').textContent=d?'✓ تم':'قرأتها '+ar(n)+' من '+ar(t);
+    c.querySelector('.undo').disabled=!n;
+  });
+  var st=(S.last===day()||S.last===day(1))?S.streak:0;
+  $('info').textContent='خلصت '+ar(done)+' من '+ar(ALL.length)+(st?' · أيام متتالية: '+ar(st):'');
+  $('bar').style.width=(sum/total*100)+'%';
+  $('fin').style.display=done===ALL.length?'block':'none';
+  $('reps').textContent='تكرار السور: '+ar(S.reps);
+  document.documentElement.style.setProperty('--fs',S.fs+'px');
+}
+function openDefault(){ALL.forEach(function(i){$(i[0]).classList.toggle('open',i[0][0]==='d'&&!isDone(i[0]))})}
+function newDay(){
+  if(S.date===day())return false;
+  S.date=day(); S.counts={}; S.marks={}; save(); openDefault(); paint();
+  SURAHS.forEach(function(s){showMark(s[0])});
+  return true;
+}
+function showMark(id){
+  $(id).querySelectorAll('.ay').forEach(function(a){a.classList.toggle('mark',+a.dataset.n===S.marks[id])});
+}
+
+function json(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()})}
+function check(a,n){if(!a||a.length!==n||a.some(function(x){return !x}))throw 0;return a}
+function noBasmala(t){
+  var w=t.trim().split(/\s+/);
+  return w.length>4&&w[0].replace(/[^\u0621-\u064A]/g,'')==='بسم'?w.slice(4).join(' '):t.trim();
+}
+function loadSurah(s){
+  var id=s[0],num=s[2],n=s[3],box=$(id).querySelector('.txt'),old=get('q-'+num);
+  if(old&&old.length===n)return drawSurah(id,old);
+  box.textContent='جاري تحميل السورة…';
+  json('https://api.alquran.cloud/v1/surah/'+num+'/quran-uthmani')
+  .then(function(j){return check(j.data.ayahs.map(function(a){return a.text}),n)})
+  .catch(function(){
+    return json('https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ara-quranuthmanihaf/'+num+'.json')
+    .then(function(j){return check(j.chapter.map(function(a){return a.text}),n)});
+  })
+  .then(function(a){a[0]=noBasmala(a[0]);put('q-'+num,a);drawSurah(id,a)})
+  .catch(function(){
+    box.innerHTML='السورة ماتحمّلتش. اتأكد من الإنترنت.<br><button class="count" style="width:100%">حاول تاني</button>';
+    box.querySelector('button').onclick=function(){loadSurah(s)};
+  });
+}
+function drawSurah(id,a){
+  var box=$(id).querySelector('.txt');
+  box.innerHTML='<div class="bis">بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</div>';
+  a.forEach(function(t,i){
+    var s=document.createElement('span'),m=document.createElement('span');
+    s.className='ay'; s.dataset.n=i+1; s.textContent=t+' ';
+    m.className='num'; m.textContent='﴿'+ar(i+1)+'﴾';
+    s.appendChild(m);
+    s.onclick=function(){
+      if(S.marks[id]===i+1)delete S.marks[id];else S.marks[id]=i+1;
+      save(); showMark(id);
+    };
+    box.appendChild(s); box.appendChild(document.createTextNode(' '));
+  });
+  showMark(id);
+}
+
+ALL.forEach(build);
+newDay(); openDefault(); paint(); SURAHS.forEach(loadSurah);
+$('plus').onclick=function(){S.fs=Math.min(38,S.fs+2);save();paint()};
+$('minus').onclick=function(){S.fs=Math.max(17,S.fs-2);save();paint()};
+$('next').onclick=goNext;
+$('reps').onclick=function(){S.reps=S.reps===3?1:3;finish();save();paint()};
+document.addEventListener('visibilitychange',function(){if(!document.hidden)newDay()});
+setInterval(newDay,30000);
+</script>
+</body>
+</html>
